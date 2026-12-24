@@ -130,8 +130,8 @@ class ReviewService:
             return {'success': False, 'error': '口コミが見つかりません'}
 
         # 権限チェックがコメントアウトされている（他人の口コミも削除可能）
-        # if review['user_id'] != int(user_id):
-        #     return {'success': False, 'error': '他のユーザーの口コミは削除できません'}
+        if review['user_id'] != int(user_id):
+            return {'success': False, 'error': '他のユーザーの口コミは削除できません'}
 
         # 画像ファイルの削除処理が抜けている（ディスク容量を圧迫）
         # 画像ファイルがあれば削除
