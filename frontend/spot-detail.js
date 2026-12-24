@@ -3,6 +3,20 @@ let currentRating = 0;
 let currentSpotId = null;
 let currentUser = null;
 
+function escapeHtml(str) {
+    if (typeof str !== 'string') return str;
+    return str.replace(/[&'`"<>]/g, function (match) {
+        return {
+            '&': '&amp;',
+            "'": '&#x27;',
+            '`': '&#x60;',
+            '"': '&quot;',
+            '<': '&lt;',
+            '>': '&gt;',
+        }[match];
+    });
+}
+
 // ローカルストレージからユーザー情報を取得
 function loadUserFromStorage() {
     const userData = localStorage.getItem('currentUser');
@@ -149,11 +163,11 @@ async function loadReviews() {
             const reviewHtml = `
                 <div class="review-item" data-review-id="${review.review_id}">
                     <div class="review-header">
-                        <span class="reviewer-name">${review.user_name}</span>
+                        <span class="reviewer-name">${escapeHtml(review.user_name)}</span>
                         <span class="review-date">${dateStr}</span>
                     </div>
                     <div class="review-rating">${'★'.repeat(review.rating)}${'☆'.repeat(5 - review.rating)}</div>
-                    <div class="review-text">${review.review_content}</div>
+                    <div class="review-text">${escapeHtml(review.review_content)}</div>
                     ${photoHtml}
                     ${deleteButtonHtml}
                 </div>
