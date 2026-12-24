@@ -36,8 +36,11 @@ class ReviewService:
             if field not in review_data:
                 return {'success': False, 'error': f'{field}が指定されていません'}
 
-        # 文字数制限チェックがない（10万文字でも投稿可能）
-        # 本来は len(review_data['review_content']) > 1000 などでチェックすべき
+        review_content = review_data['review_content']
+        if not isinstance(review_content, str):
+            return {'success': False, 'error': '口コミ内容は文字列で入力してください'}
+        if len(review_content) > 1000:
+            return {'success': False, 'error': '口コミは1000文字以内で入力してください'}
 
         # 重複チェック：既に口コミが存在する場合はエラー
         existing_review = self.review_repo.find_by_user_and_spot(
@@ -74,6 +77,9 @@ class ReviewService:
         # 必須フィールドチェック
         if not all([user_id, spot_id, review_content, rating]):
             return {'success': False, 'error': '必須項目が不足しています'}
+
+        if len(review_content) > 1000:
+            return {'success': False, 'error': '口コミは1000文字以内で入力してください'}
 
         # 重複チェック：既に口コミが存在する場合はエラー
         existing_review = self.review_repo.find_by_user_and_spot(user_id, spot_id)
