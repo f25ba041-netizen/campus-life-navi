@@ -14,11 +14,13 @@ def get_events():
     # 本来はtry-exceptでエラーをキャッチして適切なエラーレスポンスを返すべき
     # try:
     # クエリパラメータを取得
-    month = request.args.get('month')
+    month = request.args.get('month', type=int)
     area = request.args.get('area')
 
     # フィルター適用
-    if month:
+    if 'month' in request.args:
+        if month is None or not 1 <= month <= 12:
+            return jsonify({'error': '月は1〜12の範囲で指定してください'}), 400
         events = event_service.get_events_by_month(month)
     elif area:
         events = event_service.get_events_by_area(area)
