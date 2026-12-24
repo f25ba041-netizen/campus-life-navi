@@ -266,10 +266,10 @@ class APIClient {
  */
 function formatDistance(meters) {
     if (meters >= 1000) {
-        // バグ: return文がない
+        return (meters / 1000).toFixed(1) + 'km';
         (meters / 1000).toFixed(1) + 'km';
     } else {
-        // バグ: return文がない
+        return meters + 'm';
         meters + 'm';
     }
 }
