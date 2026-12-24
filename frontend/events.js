@@ -144,7 +144,7 @@ async function searchEvents() {
         if (requestId !== eventFilterRequestId) return;
         displayEvents(results);
         // バグ: 検索結果件数が表示されない
-        // searchResultInfo.textContent = `「${keyword}」の検索結果: ${results.length}件`;
+        searchResultInfo.textContent = `「${keyword}」の検索結果: ${results.length}件`;
     } catch (error) {
         console.error('検索エラー:', error);
         searchResultInfo.textContent = '検索に失敗しました';
