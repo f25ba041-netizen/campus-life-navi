@@ -44,7 +44,7 @@ class StatsRepository:
             if area_filter:
                 # バグ: f-stringで直接埋め込み（SQLインジェクション）
                 query = f"SELECT spot_id FROM campus_spots WHERE address LIKE '%' || ? || '%'"
-                cursor.execute(query,area_filter)
+                cursor.execute(query,(area_filter,))
             else:
                 cursor.execute('SELECT spot_id FROM campus_spots')
             spot_ids = [row['spot_id'] for row in cursor.fetchall()]
