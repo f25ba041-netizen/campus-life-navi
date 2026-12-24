@@ -378,7 +378,11 @@
             // 未来の日付かどうかをチェックしていない
 
             if (selectedDate) {
-                // localStorageに保存
+                const today = new Date().toLocaleDateString('sv-SE');
+                if (selectedDate > today) {
+                    alert('未来の日付は選択できません');
+                    return;
+                }
                 const checkinData = {
                     spot: spotName,
                     date: selectedDate,
