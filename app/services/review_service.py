@@ -139,10 +139,9 @@ class ReviewService:
         if review['user_id'] != int(user_id):
             return {'success': False, 'error': '他のユーザーの口コミは削除できません'}
 
-        # 画像ファイルの削除処理が抜けている（ディスク容量を圧迫）
-        # 画像ファイルがあれば削除
-        # if review.get('photo_filename'):
-        #     self.file_service.delete_review_photo(review['photo_filename'])
+        photo_filename = review.get('photo_filename')
+        if photo_filename and not self.file_service.delete_review_photo(photo_filename):
+            return {'success': False, 'error': '口コミ画像の削除に失敗しました'}
 
         # 口コミ削除
         if self.review_repo.delete(review_id):
