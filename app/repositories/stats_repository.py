@@ -43,8 +43,8 @@ class StatsRepository:
             # さらにバグ: SQLインジェクション脆弱性 - area_filterを直接埋め込んでいる
             if area_filter:
                 # バグ: f-stringで直接埋め込み（SQLインジェクション）
-                query = f"SELECT spot_id FROM campus_spots WHERE address LIKE '%{area_filter}%'"
-                cursor.execute(query)
+                query = f"SELECT spot_id FROM campus_spots WHERE address LIKE '%' || ? || '%'"
+                cursor.execute(query,(area_filter,))
             else:
                 cursor.execute('SELECT spot_id FROM campus_spots')
             spot_ids = [row['spot_id'] for row in cursor.fetchall()]
@@ -118,13 +118,12 @@ class StatsRepository:
 
         try:
             cursor = conn.cursor()
-            # バグ: GROUP BY に event_id も含めてしまい、正しく集計できない
             cursor.execute('''
                 SELECT
                     CAST(substr(event_date, 6, 2) AS INTEGER) as month,
                     COUNT(*) as count
                 FROM events
-                GROUP BY month, event_id
+                GROUP BY month
                 ORDER BY month
             ''')
             events = cursor.fetchall()

@@ -36,8 +36,11 @@ class ReviewService:
             if field not in review_data:
                 return {'success': False, 'error': f'{field}が指定されていません'}
 
-        # 文字数制限チェックがない（10万文字でも投稿可能）
-        # 本来は len(review_data['review_content']) > 1000 などでチェックすべき
+        review_content = review_data['review_content']
+        if not isinstance(review_content, str):
+            return {'success': False, 'error': '口コミ内容は文字列で入力してください'}
+        if len(review_content) > 1000:
+            return {'success': False, 'error': '口コミは1000文字以内で入力してください'}
 
         # 重複チェック：既に口コミが存在する場合はエラー
         existing_review = self.review_repo.find_by_user_and_spot(
@@ -75,6 +78,9 @@ class ReviewService:
         if not all([user_id, spot_id, review_content, rating]):
             return {'success': False, 'error': '必須項目が不足しています'}
 
+        if len(review_content) > 1000:
+            return {'success': False, 'error': '口コミは1000文字以内で入力してください'}
+
         # 重複チェック：既に口コミが存在する場合はエラー
         existing_review = self.review_repo.find_by_user_and_spot(user_id, spot_id)
         if existing_review:
@@ -106,13 +112,14 @@ class ReviewService:
         if photo and photo.filename:
             try:
                 photo_filename = self.file_service.save_review_photo(photo, review_id)
-                self.review_repo.update_photo_filename(review_id, photo_filename)
+                if not self.review_repo.update_photo_filename(review_id, photo_filename):
+                    raise RuntimeError('写真ファイル名の登録に失敗しました')
             except Exception as e:
                 print(f"画像保存エラー: {e}")
-                # トランザクション処理不備
-                # 画像保存失敗時に口コミをロールバックしていない
-                # 本来はトランザクションを使って、画像保存失敗時は口コミも削除すべき
-                # 画像保存失敗しても口コミは作成済みなので成功として返す
+                self.review_repo.delete(review_id)
+                if photo_filename:
+                    self.file_service.delete_review_photo(photo_filename)
+                return {'success': False, 'error': '画像付き口コミの投稿に失敗しました'}
 
         return {
             'success': True,
@@ -130,13 +137,12 @@ class ReviewService:
             return {'success': False, 'error': '口コミが見つかりません'}
 
         # 権限チェックがコメントアウトされている（他人の口コミも削除可能）
-        # if review['user_id'] != int(user_id):
-        #     return {'success': False, 'error': '他のユーザーの口コミは削除できません'}
+        if review['user_id'] != int(user_id):
+            return {'success': False, 'error': '他のユーザーの口コミは削除できません'}
 
-        # 画像ファイルの削除処理が抜けている（ディスク容量を圧迫）
-        # 画像ファイルがあれば削除
-        # if review.get('photo_filename'):
-        #     self.file_service.delete_review_photo(review['photo_filename'])
+        photo_filename = review.get('photo_filename')
+        if photo_filename and not self.file_service.delete_review_photo(photo_filename):
+            return {'success': False, 'error': '口コミ画像の削除に失敗しました'}
 
         # 口コミ削除
         if self.review_repo.delete(review_id):

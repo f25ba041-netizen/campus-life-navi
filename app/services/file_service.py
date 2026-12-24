@@ -12,9 +12,6 @@ class FileService:
         if not file or not file.filename:
             return None
 
-        # ファイル拡張子偽装対策不足
-        # ファイル名の拡張子だけチェックしている（.phpを.jpgにリネームすれば通過する）
-        # 本来はMIMEタイプやマジックナンバー（ファイルの先頭バイト）で実際のファイル種別を確認すべき
         # ファイル形式チェック
         file_ext = os.path.splitext(file.filename)[1].lower()
         if file_ext not in Config.ALLOWED_EXTENSIONS:
@@ -27,6 +24,17 @@ class FileService:
 
         if file_size > Config.MAX_CONTENT_LENGTH:
             return '画像ファイルは5MB以下にしてください'
+
+        signatures = {
+            '.jpg': (b'\xff\xd8\xff',),
+            '.jpeg': (b'\xff\xd8\xff',),
+            '.png': (b'\x89PNG\r\n\x1a\n',),
+            '.gif': (b'GIF87a', b'GIF89a'),
+        }
+        header = file.read(8)
+        file.seek(0)
+        if not header.startswith(signatures.get(file_ext, ())):
+            return '画像ファイルの形式が拡張子と一致しません'
 
         return None
 
@@ -42,7 +50,13 @@ class FileService:
 
         # ファイル保存
         file_path = os.path.join(upload_dir, filename)
-        file.save(file_path)
+        destination = open(file_path, 'xb')
+        try:
+            with destination:
+                file.save(destination)
+        except Exception:
+            self.delete_review_photo(filename)
+            raise
 
         return filename
 

@@ -1,33 +1,45 @@
 """
 統計データのビジネスロジックを担当
 """
+from threading import Lock
+from time import monotonic
+
 from repositories.stats_repository import StatsRepository
 
-# バグ: キャッシュ機構がないため、ページアクセス毎に全データを取得して遅い
-# 修正方法: flask-cachingを使うか、簡易的なメモリキャッシュを実装する
 
 class StatsService:
     """統計データのビジネスロジック"""
 
     def __init__(self):
         self.repository = StatsRepository()
+        self.cache = {}
+        self.cache_timeout = 300
+        self._cache_lock = Lock()
 
     def get_summary(self):
         """基本統計情報を取得"""
-        summary = self.repository.fetch_summary()
-        if not summary:
-            # データ取得失敗時のデフォルト値
-            return {
-                'total_spots': 0,
-                'total_reviews': 0,
-                'total_users': 0,
-                'total_events': 0,
-                'avg_rating_overall': 0
-            }
+        with self._cache_lock:
+            cached = self.cache.get('summary')
+            if cached is not None:
+                summary, expires_at = cached
+                if monotonic() < expires_at:
+                    return summary.copy()
 
-        # バグ: NULLチェックをせずにround()を実行するとエラーになる
-        summary['avg_rating_overall'] = round(summary['avg_rating_overall'], 1)
-        return summary
+            summary = self.repository.fetch_summary()
+            if summary:
+                average_rating = summary['avg_rating_overall']
+                summary['avg_rating_overall'] = 0 if average_rating is None else round(average_rating, 1)
+                self.cache['summary'] = (summary.copy(), monotonic() + self.cache_timeout)
+                return summary
+
+        # データ取得失敗時のデフォルト値
+        return {
+            'total_spots': 0,
+            'total_reviews': 0,
+            'total_users': 0,
+            'total_events': 0,
+            'avg_rating_overall': 0
+        }
 
     def get_spots_by_area(self, area_filter=None):
         """棟別施設数を取得"""

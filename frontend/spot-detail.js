@@ -20,10 +20,16 @@ function escapeHtml(str) {
 // ローカルストレージからユーザー情報を取得
 function loadUserFromStorage() {
     const userData = localStorage.getItem('currentUser');
-    if (userData) {
-        currentUser = JSON.parse(userData);
-        isLoggedIn = true;
-    }
+    currentUser = userData ? JSON.parse(userData) : null;
+    isLoggedIn = Boolean(currentUser);
+}
+
+function updateReviewForm() {
+    const reviewerName = document.getElementById('reviewerName');
+    document.getElementById('loginNotice').style.display = isLoggedIn ? 'none' : '';
+    document.getElementById('reviewForm').style.display = isLoggedIn ? 'block' : 'none';
+    reviewerName.value = currentUser?.name ?? '';
+    reviewerName.readOnly = isLoggedIn;
 }
 
 // 施設詳細をAPIから取得して表示
@@ -36,21 +42,8 @@ async function loadSpotDetails() {
         return;
     }
 
-    // ログアウト後も口コミ投稿フォームが表示される
-    // 本来はログイン状態を確認してフォーム表示を制御すべき
-    // loadUserFromStorage();
-    // if (isLoggedIn) {
-    //     document.getElementById('loginNotice').style.display = 'none';
-    //     document.getElementById('reviewForm').style.display = 'block';
-    //     if (currentUser) {
-    //         document.getElementById('reviewerName').value = currentUser.name;
-    //         document.getElementById('reviewerName').readOnly = true;
-    //     }
-    // }
-
-    // バグ: 常にフォームを表示してしまう
-    document.getElementById('loginNotice').style.display = 'none';
-    document.getElementById('reviewForm').style.display = 'block';
+    loadUserFromStorage();
+    updateReviewForm();
 
     try {
         // APIから施設データを取得
@@ -199,10 +192,7 @@ async function handleLogin() {
             // ローカルストレージに保存
             localStorage.setItem('currentUser', JSON.stringify(currentUser));
 
-            document.getElementById('loginNotice').style.display = 'none';
-            document.getElementById('reviewForm').style.display = 'block';
-            document.getElementById('reviewerName').value = currentUser.name;
-            document.getElementById('reviewerName').readOnly = true;
+            updateReviewForm();
 
             alert(`${currentUser.name}さんとしてログインしました`);
         } else {
@@ -233,7 +223,7 @@ function setRating(rating) {
 async function submitReview(event) {
     event.preventDefault();
 
-    // ログイン状態を再確認（ページ読み込み時にチェックしていないため）
+    // 投稿時のログイン状態を再確認
     loadUserFromStorage();
 
     if (!isLoggedIn || !currentUser) {
@@ -246,17 +236,16 @@ async function submitReview(event) {
     const photoInput = document.getElementById('reviewPhoto');
     const photo = photoInput.files[0];
 
-    // バグ: 星評価0のチェックがコメントアウトされている
-    // if (rating === '0') {
-    //     alert('評価を選択してください');
-    //     return;
-    // }
+    const starRating = Number(rating);
+    if (!Number.isInteger(starRating) || starRating < 1 || starRating > 5) {
+        alert('評価を選択してください（1〜5の星）');
+        return;
+    }
 
-    // バグ: 口コミ内容の空チェックがコメントアウトされている
-    // if (!text.trim()) {
-    //     alert('口コミ内容を入力してください');
-    //     return;
-    // }
+    if (!text.trim()) {
+        alert('口コミ内容を入力してください');
+        return;
+    }
 
     // 既存口コミの有無をチェック
     try {
@@ -390,3 +379,10 @@ function closeImageModal() {
 
 // ページ読み込み時に実行
 window.addEventListener('load', loadSpotDetails);
+window.addEventListener('pageshow', () => {
+    // ブラウザーが履歴から入力値を復元した後に表示を更新する
+    requestAnimationFrame(() => {
+        loadUserFromStorage();
+        updateReviewForm();
+    });
+});
