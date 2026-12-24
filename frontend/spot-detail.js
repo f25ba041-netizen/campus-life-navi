@@ -236,11 +236,11 @@ async function submitReview(event) {
     const photoInput = document.getElementById('reviewPhoto');
     const photo = photoInput.files[0];
 
-    // バグ: 星評価0のチェックがコメントアウトされている
-    // if (rating === '0') {
-    //     alert('評価を選択してください');
-    //     return;
-    // }
+    const starRating = Number(rating);
+    if (!Number.isInteger(starRating) || starRating < 1 || starRating > 5) {
+        alert('評価を選択してください（1〜5の星）');
+        return;
+    }
 
     // バグ: 口コミ内容の空チェックがコメントアウトされている
     // if (!text.trim()) {
