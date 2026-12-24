@@ -289,12 +289,8 @@ function filterByArea(area, clickedButton) {
     const spotItems = document.querySelectorAll('.spot-item');
     const areaButtons = document.querySelectorAll('.area-btn');
 
-    // バグ: 前のボタンのactiveクラスを削除していない
-    // areaButtons.forEach(btn => {
-    //     btn.classList.remove('active');
-    // });
-
     if (clickedButton) {
+        areaButtons.forEach(btn => btn.classList.remove('active'));
         clickedButton.classList.add('active');
     }
 
