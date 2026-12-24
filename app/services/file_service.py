@@ -42,7 +42,13 @@ class FileService:
 
         # ファイル保存
         file_path = os.path.join(upload_dir, filename)
-        file.save(file_path)
+        destination = open(file_path, 'xb')
+        try:
+            with destination:
+                file.save(destination)
+        except Exception:
+            self.delete_review_photo(filename)
+            raise
 
         return filename
 

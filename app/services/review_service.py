@@ -112,14 +112,14 @@ class ReviewService:
         if photo and photo.filename:
             try:
                 photo_filename = self.file_service.save_review_photo(photo, review_id)
-                self.review_repo.update_photo_filename(review_id, photo_filename)
+                if not self.review_repo.update_photo_filename(review_id, photo_filename):
+                    raise RuntimeError('写真ファイル名の登録に失敗しました')
             except Exception as e:
                 print(f"画像保存エラー: {e}")
-                self.delete_review(review_id, user_id)
-                # トランザクション処理不備
-                # 画像保存失敗時に口コミをロールバックしていない
-                # 本来はトランザクションを使って、画像保存失敗時は口コミも削除すべき
-                # 画像保存失敗しても口コミは作成済みなので成功として返す
+                self.review_repo.delete(review_id)
+                if photo_filename:
+                    self.file_service.delete_review_photo(photo_filename)
+                return {'success': False, 'error': '画像付き口コミの投稿に失敗しました'}
 
         return {
             'success': True,
