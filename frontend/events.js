@@ -1,3 +1,17 @@
+function escapeHtml(str) {
+    if (typeof str !== 'string') return str;
+    return str.replace(/[&'`"<>]/g, function (match) {
+        return {
+            '&': '&amp;',
+            "'": '&#x27;',
+            '`': '&#x60;',
+            '"': '&quot;',
+            '<': '&lt;',
+            '>': '&gt;',
+        }[match];
+    });
+}
+
 let allEvents = [];
 let currentFilter = { type: 'all', value: 'all' };
 
@@ -61,13 +75,13 @@ function displayEvents(events) {
                 <div class="event-day">${day}</div>
             </div>
             <div class="event-info">
-                <h3>${event.event_name}</h3>
+                <h3>${escapeHtml(event.event_name)}</h3>
                 <div class="event-meta">
                     <span class="event-location">📍 ${event.location}</span>
                     <span class="event-area">${areaDisplay}</span>
                     <span class="event-category">${event.category}</span>
                 </div>
-                <p class="event-description">${event.description}</p>
+                <p class="event-description">${escapeHtml(event.description)}</p>
             </div>
         `;
 
