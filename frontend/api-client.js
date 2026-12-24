@@ -179,6 +179,18 @@ class APIClient {
         }
     }
 
+    async getEventsByMonthAndArea(month, area) {
+        const params = new URLSearchParams({ month, area });
+        try {
+            const response = await fetch(`${this.baseURL}/events?${params}`);
+            if (!response.ok) throw new Error('行事の取得に失敗しました');
+            return await response.json();
+        } catch (error) {
+            console.error('エラー:', error);
+            return [];
+        }
+    }
+
     // 行事を検索
     async searchEvents(keyword) {
         try {
