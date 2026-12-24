@@ -52,9 +52,9 @@ function displayEvents(events) {
         eventElement.dataset.area = event.area;
 
         // バグ: 日付をパースせずにそのまま表示している
-        const month = event.event_date;
-        const day = '';
-
+        const date = new Date(event.event_date);
+        const month = date.getMonth() + 1;
+        const day = date.getDate();
         // 棟名を日本語に変換
         const areaNames = {
             'bldg1': '1号館',
